@@ -1,5 +1,5 @@
 {
-  "version": "3.11",
-  "versionCode": 32,
-  "notes": "Nowa nazwa pakietu: com.juicelyrics.app (instaluje się jako nowa aplikacja)."
+  "version": "3.12",
+  "versionCode": 33,
+  "notes": "Ustawienia i język angielski (Settings → Language)."
 }
