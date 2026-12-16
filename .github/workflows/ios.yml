@@ -1,0 +1,83 @@
+name: Build iOS IPA (AltStore)
+
+on:
+  push:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate app icon
+        working-directory: ios
+        run: |
+          mkdir -p JuiceLyrics/Assets.xcassets/AppIcon.appiconset
+          printf '%s' '{"info":{"author":"xcode","version":1}}' > JuiceLyrics/Assets.xcassets/Contents.json
+          printf '%s' '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > JuiceLyrics/Assets.xcassets/AppIcon.appiconset/Contents.json
+          python3 - <<'PYEOF'
+          import struct, zlib
+          W=H=1024; s=W/108.0
+          def inside(x,y,pts):
+              c=False; j=len(pts)-1
+              for i in range(len(pts)):
+                  xi,yi=pts[i]; xj,yj=pts[j]
+                  if ((yi>y)!=(yj>y)) and (x < (xj-xi)*(y-yi)/(yj-yi)+xi): c=not c
+                  j=i
+              return c
+          A=[(54*s,18*s),(90*s,90*s),(72*s,90*s),(54*s,52*s),(36*s,90*s),(18*s,90*s)]
+          B=[(46*s,74*s),(62*s,74*s),(58*s,84*s),(50*s,84*s)]
+          raw=bytearray()
+          for y in range(H):
+              raw.append(0)
+              for x in range(W):
+                  v=255 if inside(x,y,A) and not inside(x,y,B) else 0
+                  raw+=bytes((v,v,v))
+          def chunk(t,d):
+              c=struct.pack('>I',len(d))+t+d
+              return c+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+          png=b'\x89PNG\r\n\x1a\n'
+          png+=chunk(b'IHDR',struct.pack('>IIBBBBB',W,H,8,2,0,0,0))
+          png+=chunk(b'IDAT',zlib.compress(bytes(raw),9))
+          png+=chunk(b'IEND',b'')
+          open('JuiceLyrics/Assets.xcassets/AppIcon.appiconset/icon-1024.png','wb').write(png)
+          print('icon generated', len(png))
+          PYEOF
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned app
+        working-directory: ios
+        run: |
+          xcodebuild -project JuiceLyrics.xcodeproj \
+            -scheme JuiceLyrics \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \n            build
+            build
+
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/JuiceLyrics.app Payload/
+          zip -r JuiceLyrics.ipa Payload
+          ls -la JuiceLyrics.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JuiceLyrics-ipa
+          path: ios/JuiceLyrics.ipa
