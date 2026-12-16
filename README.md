@@ -23,6 +23,6 @@ dekoduje go do pliku APK i otwiera instalator.
 
 ## Uwagi
 
-- Pakiet: `pl.dawid.juicelyrics`, Android 8.0+ (minSdk 26)
+- Pakiet: `com.juicelyrics.app`, Android 8.0+ (minSdk 26)
 - Wymaga dostępu do powiadomień (tylko do wykrywania odtwarzanej muzyki, treści powiadomień nie są czytane)
 - Teksty należą do ich właścicieli; aplikacja jedynie je wyszukuje i wyświetla
