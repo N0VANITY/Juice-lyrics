@@ -1,5 +1,5 @@
 {
-  "version": "3.9",
-  "versionCode": 30,
-  "notes": "Czerwone 999 w nagłówku."
+  "version": "3.10",
+  "versionCode": 31,
+  "notes": "Aktualizacje bez czekania na cache GitHuba; błąd sprawdzenia nie udaje już najnowszej wersji. Czerwone 999."
 }
