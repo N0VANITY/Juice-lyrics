@@ -1,5 +1,5 @@
 {
-  "version": "3.10",
-  "versionCode": 31,
-  "notes": "Aktualizacje bez czekania na cache GitHuba; błąd sprawdzenia nie udaje już najnowszej wersji. Czerwone 999."
+  "version": "3.11",
+  "versionCode": 32,
+  "notes": "Nowa nazwa pakietu: com.juicelyrics.app (instaluje się jako nowa aplikacja)."
 }
