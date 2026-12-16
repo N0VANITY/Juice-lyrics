@@ -24,7 +24,6 @@ jobs:
           printf '%s' '{"images":[{"filename":"icon-1024.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > JuiceLyrics/Assets.xcassets/AppIcon.appiconset/Contents.json
           python3 - <<'PYEOF'
                    import struct, zlib
-         build
           W=H=1024; s=W/108.0
           def inside(x,y,pts):
               c=False; j=len(pts)-1
@@ -66,7 +65,7 @@ jobs:
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \n            build
+            CODE_SIGN_IDENTITY="" \
             build
 
       - name: Package IPA
