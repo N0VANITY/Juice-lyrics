@@ -13,8 +13,15 @@ enum LyricsService {
     static func search(query: String) async -> LyricsResult? {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return nil }
-        if let r = await lrclib(query: q) { return r }
-        if let r = await lyricsOvh(title: q) { return r }
+        // „Wykonawca - Tytuł” szuka dowolnego wykonawcy; sam tytuł = Juice WRLD.
+        var artist = "Juice WRLD"
+        var title = q
+        if let range = q.range(of: " - ") {
+            artist = String(q[..<range.lowerBound]).trimmingCharacters(in: .whitespaces)
+            title = String(q[range.upperBound...]).trimmingCharacters(in: .whitespaces)
+        }
+        if let r = await lrclib(title: title, artist: artist) { return r }
+        if let r = await lyricsOvh(title: title, artist: artist) { return r }
         return nil
     }
 
@@ -27,27 +34,29 @@ enum LyricsService {
         let syncedLyrics: String?
     }
 
-    private static func lrclib(query: String) async -> LyricsResult? {
+    private static func lrclib(title: String, artist: String) async -> LyricsResult? {
         var comps = URLComponents(string: "https://lrclib.net/api/search")!
         comps.queryItems = [
-            URLQueryItem(name: "track_name", value: query),
-            URLQueryItem(name: "artist_name", value: "Juice WRLD"),
+            URLQueryItem(name: "track_name", value: title),
+            URLQueryItem(name: "artist_name", value: artist),
         ]
         guard let url = comps.url,
               let (data, _) = try? await URLSession.shared.data(from: url),
               let hits = try? JSONDecoder().decode([LrclibHit].self, from: data)
         else { return nil }
 
-        let juice = hits.filter {
-            ($0.artistName ?? "").lowercased().contains("juice")
+        let want = artist.lowercased()
+        let matching = hits.filter {
+            let cand = ($0.artistName ?? "").lowercased()
+            return cand.contains(want) || want.contains(cand)
         }
-        for hit in juice {
+        for hit in matching {
             if let plain = hit.plainLyrics, !plain.isEmpty, plain != "null" {
-                return LyricsResult(title: hit.trackName ?? query,
+                return LyricsResult(title: hit.trackName ?? title,
                                     source: "LRCLIB", text: plain)
             }
             if let synced = hit.syncedLyrics, !synced.isEmpty, synced != "null" {
-                return LyricsResult(title: hit.trackName ?? query,
+                return LyricsResult(title: hit.trackName ?? title,
                                     source: "LRCLIB",
                                     text: stripTimestamps(synced))
             }
@@ -69,10 +78,12 @@ enum LyricsService {
 
     private struct OvhResponse: Decodable { let lyrics: String? }
 
-    private static func lyricsOvh(title: String) async -> LyricsResult? {
-        let encoded = title.addingPercentEncoding(
+    private static func lyricsOvh(title: String, artist: String) async -> LyricsResult? {
+        let encodedTitle = title.addingPercentEncoding(
             withAllowedCharacters: .urlPathAllowed) ?? title
-        guard let url = URL(string: "https://api.lyrics.ovh/v1/Juice%20WRLD/\(encoded)"),
+        let encodedArtist = artist.addingPercentEncoding(
+            withAllowedCharacters: .urlPathAllowed) ?? artist
+        guard let url = URL(string: "https://api.lyrics.ovh/v1/\(encodedArtist)/\(encodedTitle)"),
               let (data, _) = try? await URLSession.shared.data(from: url),
               let resp = try? JSONDecoder().decode(OvhResponse.self, from: data),
               let text = resp.lyrics, !text.isEmpty

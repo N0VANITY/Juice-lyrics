@@ -4,7 +4,7 @@ struct ContentView: View {
     @State private var query = ""
     @State private var title = "Juice Lyrics"
     @State private var source = ""
-    @State private var lyrics = "Wpisz tytuł piosenki Juice WRLD i tapnij Szukaj."
+    @State private var lyrics = "Wpisz Wykonawca - Tytuł (np. Eminem - Stan) albo sam tytuł Juice WRLD i tapnij Szukaj."
     @State private var originalLyrics = ""
     @State private var showingPolish = false
     @State private var loading = false
